@@ -4,18 +4,12 @@ import jwt from 'jsonwebtoken';
 import { rateLimit } from 'express-rate-limit';
 import { User } from '../models/User.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { getAuthCookieOptions } from '../lib/authCookie.js';
 import { validateCredentials } from '../lib/validation.js';
 
 const router = Router();
 const cookieName = 'portalmaze_token';
-const tokenLifetimeMs = 24 * 60 * 60 * 1000;
-const cookieOptions = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'lax',
-  path: '/',
-  maxAge: tokenLifetimeMs,
-};
+const cookieOptions = getAuthCookieOptions();
 
 const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,

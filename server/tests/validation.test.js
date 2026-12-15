@@ -4,6 +4,19 @@ import {
   validateCredentials,
   validateScoreInput,
 } from '../lib/validation.js';
+import { getAuthCookieOptions } from '../lib/authCookie.js';
+
+test('uses cross-site secure cookies in production and lax cookies locally', () => {
+  const productionOptions = getAuthCookieOptions('production');
+  assert.equal(productionOptions.sameSite, 'none');
+  assert.equal(productionOptions.secure, true);
+  assert.equal(productionOptions.httpOnly, true);
+
+  const developmentOptions = getAuthCookieOptions('development');
+  assert.equal(developmentOptions.sameSite, 'lax');
+  assert.equal(developmentOptions.secure, false);
+  assert.equal(developmentOptions.httpOnly, true);
+});
 
 test('normalizes registration email and display name', () => {
   assert.deepEqual(
