@@ -1,11 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { GameMetrics, GameMode, Position, Cell } from '../types/game';
 import { Trophy, TrendingUp, Clock, Footprints, Award, Loader, Map, History } from 'lucide-react';
-import { submitScore } from '../lib/supabase';
+import { submitScore } from '../lib/api';
 import { updateBestScore, addRecentRun, getRecentRuns } from '../lib/localStorage';
 
 interface VictoryModalProps {
   playerName: string;
+  isAuthenticated: boolean;
   levelName: string;
   mode: GameMode;
   metrics: GameMetrics;
@@ -19,6 +20,7 @@ interface VictoryModalProps {
 
 export function VictoryModal({
   playerName,
+  isAuthenticated,
   levelName,
   mode,
   metrics,
@@ -32,16 +34,26 @@ export function VictoryModal({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'stats' | 'solution' | 'recent'>('stats');
   const [isNewBest, setIsNewBest] = useState(false);
+  const submissionStarted = useRef(false);
+  const componentMounted = useRef(false);
   const recentRuns = getRecentRuns(5);
 
   useEffect(() => {
-    let isMounted = true;
+    componentMounted.current = true;
+    if (submissionStarted.current) {
+      return () => {
+        componentMounted.current = false;
+      };
+    }
+    submissionStarted.current = true;
 
     const handleSubmitScore = async () => {
-      setSubmitting(true);
+      setSubmitting(isAuthenticated);
       setError(null);
+      setNotice(null);
 
       const modeStr = mode === GameMode.NO_WALL_BREAK ? 'NO_WALL_BREAK' : 'WALL_BREAK';
 
@@ -53,7 +65,7 @@ export function VictoryModal({
         metrics.efficiency
       );
 
-      if (wasNewBest && isMounted) {
+      if (wasNewBest && componentMounted.current) {
         setIsNewBest(true);
       }
 
@@ -65,9 +77,15 @@ export function VictoryModal({
         metrics.efficiency
       );
 
+      if (!isAuthenticated) {
+        if (componentMounted.current) {
+          setNotice('This run is saved on this device. Sign in to submit to the global leaderboard.');
+        }
+        return;
+      }
+
       try {
         await submitScore({
-          player_name: playerName,
           mode: modeStr,
           level_name: levelName,
           steps_taken: metrics.stepCount,
@@ -76,16 +94,16 @@ export function VictoryModal({
           time_seconds: metrics.timeElapsed,
           walls_broken: metrics.wallsBroken,
         });
-        if (isMounted) {
+        if (componentMounted.current) {
           setSubmitted(true);
         }
       } catch (err) {
         console.error('Failed to submit score:', err);
-        if (isMounted) {
+        if (componentMounted.current) {
           setError('Failed to submit score');
         }
       } finally {
-        if (isMounted) {
+        if (componentMounted.current) {
           setSubmitting(false);
         }
       }
@@ -94,9 +112,9 @@ export function VictoryModal({
     handleSubmitScore();
 
     return () => {
-      isMounted = false;
+      componentMounted.current = false;
     };
-  }, [playerName, levelName, mode, metrics.stepCount, metrics.optimalPathLength, metrics.efficiency, metrics.timeElapsed, metrics.wallsBroken]);
+  }, [isAuthenticated, playerName, levelName, mode, metrics.stepCount, metrics.optimalPathLength, metrics.efficiency, metrics.timeElapsed, metrics.wallsBroken]);
 
   const getPerformanceRating = (efficiency: number): string => {
     if (efficiency >= 95) return 'Perfect!';
@@ -188,6 +206,12 @@ export function VictoryModal({
           <div className="mb-4 p-3 bg-green-500/20 rounded-lg flex items-center gap-2 text-green-300 border border-green-500/30">
             <Award className="w-4 h-4" />
             <span className="text-sm font-medium">Score submitted to leaderboard!</span>
+          </div>
+        )}
+
+        {notice && (
+          <div className="mb-4 p-3 bg-blue-500/20 rounded-lg text-blue-200 text-sm border border-blue-500/30">
+            {notice}
           </div>
         )}
 

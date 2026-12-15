@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Trophy, Medal, Crown, ArrowLeft, Shield, Hammer, Loader } from 'lucide-react';
-import { getLeaderboard, LeaderboardEntry } from '../lib/supabase';
+import { getLeaderboard, type LeaderboardEntry } from '../lib/api';
 
 interface LeaderboardProps {
   onBack: () => void;
@@ -25,7 +25,7 @@ export function Leaderboard({ onBack }: LeaderboardProps) {
       const data = await getLeaderboard(mode, 50);
       setEntries(data);
     } catch (err) {
-      setError('Failed to load leaderboard');
+      setError(err instanceof Error ? err.message : 'Failed to load leaderboard');
       console.error(err);
     } finally {
       setLoading(false);
@@ -40,13 +40,6 @@ export function Leaderboard({ onBack }: LeaderboardProps) {
     if (rank === 3)
       return <Medal className="w-6 h-6 text-amber-600" fill="currentColor" />;
     return <span className="text-slate-500 font-bold">{rank}</span>;
-  };
-
-  const getRankBgColor = (rank: number) => {
-    if (rank === 1) return 'bg-yellow-50 border-yellow-300';
-    if (rank === 2) return 'bg-slate-50 border-slate-300';
-    if (rank === 3) return 'bg-amber-50 border-amber-300';
-    return 'bg-white border-slate-200';
   };
 
   return (

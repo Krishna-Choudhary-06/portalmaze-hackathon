@@ -42,7 +42,7 @@ export function findShortestPathNoWallBreak(maze: MazeData): PathResult {
     }
 
     const currentCell = grid[pos.row][pos.col];
-    let nextPositions: Position[] = [];
+    const nextPositions: Position[] = [];
 
     DIRECTIONS.forEach(dir => {
       const newRow = pos.row + dir.row;
@@ -120,7 +120,7 @@ export function findShortestPathWithWallBreaks(
     }
 
     const currentCell = grid[pos.row][pos.col];
-    let nextStates: State[] = [];
+    const nextStates: State[] = [];
 
     DIRECTIONS.forEach(dir => {
       const newRow = pos.row + dir.row;

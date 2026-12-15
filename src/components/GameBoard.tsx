@@ -47,9 +47,10 @@ export function GameBoard({ grid, playerPos, canTeleport, hintPath = [], showHin
         return 'bg-blue-600 border border-blue-700';
       case CellType.GOAL:
         return 'bg-amber-500 border border-amber-600';
-      case CellType.PORTAL:
+      case CellType.PORTAL: {
         const colorClass = PORTAL_COLORS[cell.portalColor || 'blue'];
         return `${colorClass} border-2 border-white`;
+      }
       case CellType.EMPTY:
       default:
         return 'bg-slate-200 border border-slate-300';

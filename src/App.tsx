@@ -15,7 +15,12 @@ import { Leaderboard } from './pages/Leaderboard';
 import { HowToPlay } from './pages/HowToPlay';
 import { LEVELS } from './data/levels';
 import { GameMode, MazeData } from './types/game';
-import { getPlayerName, loadGameData } from './lib/localStorage';
+import {
+  getPlayerName,
+  loadGameData,
+  setPlayerName as savePlayerName,
+} from './lib/localStorage';
+import { getCurrentUser, logoutUser, type ApiUser } from './lib/api';
 
 type AppState =
   | 'LANDING'
@@ -36,6 +41,7 @@ function App() {
   const [selectedMode, setSelectedMode] = useState<GameMode>(GameMode.NO_WALL_BREAK);
   const [currentLevelIndex, setCurrentLevelIndex] = useState(0);
   const [gameEngine, setGameEngine] = useState<GameEngine | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [, forceUpdate] = useState({});
 
   useEffect(() => {
@@ -44,6 +50,28 @@ function App() {
     if (storedName) {
       setPlayerName(storedName);
     }
+
+    let isMounted = true;
+    getCurrentUser()
+      .then((user) => {
+        if (isMounted && user) {
+          setPlayerName(user.displayName);
+          savePlayerName(user.displayName);
+          setIsAuthenticated(true);
+          setAppState((currentState) =>
+            currentState === 'LANDING' || currentState === 'LOGIN'
+              ? 'ARENA_SELECTION'
+              : currentState
+          );
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to restore authentication session:', error);
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const startGame = useCallback((maze: MazeData, mode: GameMode) => {
@@ -148,6 +176,14 @@ function App() {
     setAppState('GAME_OPENING');
   };
 
+  const handleLogout = async () => {
+    await logoutUser();
+    setIsAuthenticated(false);
+    setPlayerName('');
+    savePlayerName('');
+    setAppState('LOGIN');
+  };
+
   if (appState === 'LANDING') {
     return (
       <LandingPage
@@ -164,8 +200,15 @@ function App() {
   if (appState === 'LOGIN') {
     return (
       <LoginPage
-        onContinue={(name) => {
+        onAuthenticated={(user: ApiUser) => {
+          setPlayerName(user.displayName);
+          savePlayerName(user.displayName);
+          setIsAuthenticated(true);
+          setAppState('ARENA_SELECTION');
+        }}
+        onGuest={(name) => {
           setPlayerName(name);
+          setIsAuthenticated(false);
           setAppState('ARENA_SELECTION');
         }}
         onBack={() => setAppState('LANDING')}
@@ -177,6 +220,8 @@ function App() {
     return (
       <ArenaSelection
         playerName={playerName}
+        isAuthenticated={isAuthenticated}
+        onLogout={handleLogout}
         onEnterArena={handleEnterArena}
         onBack={() => setAppState('LOGIN')}
         onViewLeaderboard={() => setAppState('LEADERBOARD')}
@@ -291,6 +336,7 @@ function App() {
       {appState === 'WON' && selectedLevel && (
         <VictoryModal
           playerName={playerName}
+          isAuthenticated={isAuthenticated}
           levelName={selectedLevel.name}
           mode={selectedMode}
           metrics={gameEngine.getMetrics()}

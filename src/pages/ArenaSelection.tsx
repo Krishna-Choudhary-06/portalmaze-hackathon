@@ -6,6 +6,8 @@ import { getAllBestScores } from '../lib/localStorage';
 
 interface ArenaSelectionProps {
   playerName: string;
+  isAuthenticated: boolean;
+  onLogout: () => Promise<void>;
   onEnterArena: (level: MazeData, mode: GameMode) => void;
   onBack: () => void;
   onViewLeaderboard: () => void;
@@ -14,6 +16,8 @@ interface ArenaSelectionProps {
 
 export function ArenaSelection({
   playerName,
+  isAuthenticated,
+  onLogout,
   onEnterArena,
   onBack,
   onViewLeaderboard,
@@ -23,9 +27,21 @@ export function ArenaSelection({
     GameMode.NO_WALL_BREAK
   );
   const [selectedLevel, setSelectedLevel] = useState<number>(0);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
 
   const currentLevel = LEVELS[selectedLevel];
   const allBestScores = getAllBestScores();
+
+  const handleLogout = async () => {
+    setLogoutError(null);
+    try {
+      await onLogout();
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : 'Unable to sign out.'
+      );
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 p-4 md:p-8">
@@ -40,8 +56,23 @@ export function ArenaSelection({
           </button>
 
           <div className="text-right">
-            <p className="text-blue-200 text-sm">Welcome back,</p>
+            <p className="text-blue-200 text-sm">
+              {isAuthenticated ? 'Welcome back,' : 'Playing as guest,'}
+            </p>
             <p className="text-white font-bold text-xl">{playerName}</p>
+            {isAuthenticated && (
+              <button
+                onClick={() => void handleLogout()}
+                className="text-sm text-blue-300 hover:text-blue-100 underline"
+              >
+                Sign out
+              </button>
+            )}
+            {logoutError && (
+              <p role="alert" className="text-sm text-red-300">
+                {logoutError}
+              </p>
+            )}
           </div>
         </div>
 

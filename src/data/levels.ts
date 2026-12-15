@@ -1,4 +1,4 @@
-import { MazeData, Cell, CellType, Position } from '../types/game';
+import { MazeData, Cell, CellType } from '../types/game';
 
 const E: Cell = { type: CellType.EMPTY };
 const W: Cell = { type: CellType.WALL };

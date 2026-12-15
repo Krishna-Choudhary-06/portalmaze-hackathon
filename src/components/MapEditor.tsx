@@ -163,7 +163,7 @@ export function MapEditor({ onPlayMap, onBack }: MapEditorProps) {
         return 'bg-blue-600 border border-blue-700';
       case CellType.GOAL:
         return 'bg-amber-500 border border-amber-600';
-      case CellType.PORTAL:
+      case CellType.PORTAL: {
         const colors: Record<string, string> = {
           red: 'bg-red-500',
           blue: 'bg-blue-500',
@@ -175,6 +175,7 @@ export function MapEditor({ onPlayMap, onBack }: MapEditorProps) {
           pink: 'bg-pink-500',
         };
         return `${colors[cell.portalColor || 'red']} border-2 border-white`;
+      }
       case CellType.EMPTY:
       default:
         return 'bg-slate-200 border border-slate-300';
