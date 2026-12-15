@@ -6,6 +6,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import authRoutes from './routes/auth.js';
 import leaderboardRoutes from './routes/leaderboard.js';
+import { normalizeOrigin } from './lib/normalizeOrigin.js';
 
 const {
   MONGODB_URI,
@@ -25,11 +26,12 @@ if (!JWT_SECRET || JWT_SECRET.length < 32) {
 }
 
 const app = express();
+const allowedClientOrigin = normalizeOrigin(CLIENT_ORIGIN);
 app.disable('x-powered-by');
 app.use(helmet());
 app.use(
   cors({
-    origin: CLIENT_ORIGIN,
+    origin: allowedClientOrigin,
     credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['Content-Type'],
@@ -39,7 +41,11 @@ app.use(cookieParser());
 app.use(express.json({ limit: '10kb' }));
 app.use('/api', (req, res, next) => {
   const origin = req.get('origin');
-  if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== CLIENT_ORIGIN) {
+  if (
+    req.method !== 'GET' &&
+    req.method !== 'HEAD' &&
+    origin !== allowedClientOrigin
+  ) {
     return res.status(403).json({ message: 'Request origin is not allowed.' });
   }
   return next();

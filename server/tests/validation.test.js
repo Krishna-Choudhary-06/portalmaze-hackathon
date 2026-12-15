@@ -5,6 +5,14 @@ import {
   validateScoreInput,
 } from '../lib/validation.js';
 import { getAuthCookieOptions } from '../lib/authCookie.js';
+import { normalizeOrigin } from '../lib/normalizeOrigin.js';
+
+test('normalizes the configured frontend origin before CORS checks', () => {
+  assert.equal(
+    normalizeOrigin('https://portalmaze-hackathon.vercel.app/'),
+    'https://portalmaze-hackathon.vercel.app'
+  );
+});
 
 test('uses cross-site secure cookies in production and lax cookies locally', () => {
   const productionOptions = getAuthCookieOptions('production');
